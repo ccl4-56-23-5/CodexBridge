@@ -7,6 +7,8 @@
 | [DSH](DSH/) | Codex 端 1.0.1、DSH 端 1.0.0 | 下载组合包，运行 `Install-All.ps1`。[安装指南](DSH/#安装) |
 | [WorkBuddy](WorkBuddy/) | Codex 端 1.0.3+4 | 下载 Windows ZIP，运行 `Install.ps1`。[安装指南](WorkBuddy/#安装) |
 
+DSH 宿主侧插件也可在 [DSH-Plugins 单独下载](https://github.com/ccl4-56-23-5/DSH-Plugins/releases/tag/dsh-control-v1.0.0)。隐私幕布等独立工具在 [CodexPlugin](https://github.com/ccl4-56-23-5/CodexPlugin)。
+
 构建命令与测试入口见 [开发与发布](docs/DEVELOPMENT.md)。
 
 [MIT许可](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)
