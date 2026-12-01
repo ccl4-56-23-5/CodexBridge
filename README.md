@@ -9,6 +9,8 @@
 
 DSH 宿主侧插件也可在 [DSH-Plugins 单独下载](https://github.com/ccl4-56-23-5/DSH-Plugins/releases/tag/dsh-control-v1.0.0)。隐私幕布等独立工具在 [CodexPlugin](https://github.com/ccl4-56-23-5/CodexPlugin)。
 
+通过 [DSH 控制桥扩展](DSH/#控制桥扩展)连接蓝奏云并按目录上传或移动文件。
+
 构建命令与测试入口见 [开发与发布](docs/DEVELOPMENT.md)。
 
 [MIT许可](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)

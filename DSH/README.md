@@ -29,4 +29,8 @@
 
 DSH 端源码来自 [DSH-Plugins 的 1.0.0 发布快照](https://github.com/ccl4-56-23-5/DSH-Plugins/releases/tag/dsh-control-v1.0.0)。本目录收录双方的对应版本，便于查阅和部署。
 
+## 控制桥扩展
+
+[DSH 蓝奏云](https://github.com/ccl4-56-23-5/DSH-Plugins/tree/main/%E8%93%9D%E5%A5%8F%E4%BA%91%E6%8F%92%E4%BB%B6/0.1.0) 可通过 DSH 对话或本机控制桥命令列目录、建目录、上传文件和移动文件。先在蓝奏云官网登录，再于 DSH 插件设置中连接会话。[安装包与 SHA-256](https://github.com/ccl4-56-23-5/DSH-Plugins/releases/tag/lanzou-v0.1.0)
+
 [旧版 Codex-DSH 桌面插件归档](archive/Codex-DSH插件/README.md)
