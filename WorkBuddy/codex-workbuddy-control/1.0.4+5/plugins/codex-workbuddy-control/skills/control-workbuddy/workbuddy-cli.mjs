@@ -9,6 +9,9 @@ const methods = new Map([
 
 async function readRequest() {
   if (args.length === 1) return { method: args[0] };
+  if (args[0] === "shortcut" && args.length === 2) {
+    return { method: "open", executablePath: args[1], shortcut: true };
+  }
   if (args.length !== 0) throw new Error("请通过标准输入提供 JSON 参数。");
   process.stdin.setEncoding("utf8");
   let input = "";
@@ -26,7 +29,7 @@ try {
   const argument = methods.get(method);
   let result;
   if (method === "open") {
-    result = await wb.open({ executablePath: params.executablePath });
+    result = await wb.open({ executablePath: params.executablePath, shortcut: params.shortcut === true });
   } else {
     result = argument ? await wb[method](params[argument]) : await wb[method]();
   }

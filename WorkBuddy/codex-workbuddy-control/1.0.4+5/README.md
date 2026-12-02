@@ -1,14 +1,14 @@
-# WorkBuddy Control 1.0.3+4
+# WorkBuddy Control 1.0.4+5
 
 Codex 可以在 Windows 启动 WorkBuddy，选择任务，在新任务或已有任务里填写草稿、提交、读取回复及停止生成。插件通过 Electron 继承的进程管道读取任务界面和调用相应控件，无需 Computer Use 或调试 TCP 端口。
 
 ## 安装与使用
 
-1. 解压 Windows ZIP，在 PowerShell 进入解压目录并运行 `.\Install.ps1`。插件提供 `workbuddy` MCP 服务，需要 Windows 上已安装的 WorkBuddy，以及可通过 `node` 命令运行的 Node.js 22 或更新版本。
-2. 首次切换时，等正在运行的 WorkBuddy 任务完成，从 Windows 托盘退出客户端。新版随后用普通用户配置启动 WorkBuddy，并复用原有登录。
+1. 解压 Windows ZIP，在 PowerShell 进入解压目录并运行 `.\Install.ps1 -ManageShortcuts`，安装插件并创建桌面和开始菜单的 **WorkBuddy - Control**。插件提供 `workbuddy` MCP 服务，需要 Windows 上已安装的 WorkBuddy，以及可通过 `node` 命令运行的 Node.js 22 或更新版本。
+2. 首次切换时，等正在运行的 WorkBuddy 任务完成，从 Windows 托盘退出客户端。然后打开 **WorkBuddy - Control**，或调用 `open()`。新版使用原用户配置启动并复用已有登录。
 3. 在新的 Codex 聊天中选择 **WorkBuddy Control**。例如输入「在 WorkBuddy 新建任务，只回复 OK，完成后告诉我回复」。
 
-Windows 已登记的 WorkBuddy 安装路径可以自动识别。若未登记，向 Codex 提供已安装的 `WorkBuddy.exe` 完整路径。另从快捷方式启动的 WorkBuddy 需要先从托盘退出，再由插件启动。
+Windows 已登记的 WorkBuddy 安装路径可以自动识别。若未登记，向 Codex 提供已安装的 `WorkBuddy.exe` 完整路径。日常从 **WorkBuddy - Control** 进入受管实例。普通实例完成任务并退出后，下次启动使用受管入口。
 
 ## 运行方式
 

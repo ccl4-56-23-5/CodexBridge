@@ -1,6 +1,6 @@
 {
   "name": "codex-workbuddy-control",
-  "version": "1.0.3+4",
+  "version": "1.0.4+5",
   "description": "通过本机进程管道操作 Windows WorkBuddy 桌面端。",
   "author": {
     "name": "ccl4-56-23-5"

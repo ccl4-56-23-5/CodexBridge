@@ -5,7 +5,7 @@ import { createConnection, createServer } from "node:net";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PROTOCOL = 2;
+const PROTOCOL = 3;
 const STARTUP_MS = 5000;
 const HANDSHAKE_MS = 4000;
 const MAX_REQUEST_BYTES = 256 * 1024;

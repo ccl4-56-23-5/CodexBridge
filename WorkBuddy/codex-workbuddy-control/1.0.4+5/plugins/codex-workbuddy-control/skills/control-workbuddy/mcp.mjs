@@ -27,7 +27,7 @@ function definition(name, description, parameter, annotations) {
 }
 
 const tools = [
-  definition("open", "打开或重新连接 Windows 已登记的 WorkBuddy，并观察当前任务。", null,
+  definition("open", "打开或重新连接受管 WorkBuddy，并观察当前任务。等待加载或登录后可再次调用。", null,
     { readOnlyHint: false, destructiveHint: false, openWorldHint: false }),
   definition("observe", "读取 WorkBuddy 的当前任务、可见消息和编辑区状态。", null,
     { readOnlyHint: true, openWorldHint: false }),

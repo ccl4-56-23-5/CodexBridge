@@ -5,7 +5,8 @@ import { createIpcClient } from "./ipc.mjs";
 export function createWorkBuddy() {
   const client = createIpcClient(fileURLToPath(new URL("./broker.mjs", import.meta.url)));
   return {
-    open: ({ executablePath } = {}) => client.call("open", { executablePath }, { start: true }),
+    open: ({ executablePath, shortcut = false } = {}) =>
+      client.call("open", { executablePath, shortcut }, { start: true }),
     observe: () => client.call("observe"),
     newTask: () => client.call("newTask"),
     prefillNew: (text) => client.call("prefillNew", { text }),

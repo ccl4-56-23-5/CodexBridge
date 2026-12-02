@@ -65,6 +65,13 @@ function createDesktop(executable, onExit) {
   let exited = false;
   const attached = new Map();
   let board;
+  let readinessDeadline = null;
+
+  function startupOptions() {
+    return readinessDeadline === null ? {} : {
+      timeoutMs: Math.max(1, Math.min(2400, readinessDeadline - Date.now())),
+    };
+  }
 
   const disconnect = (reason) => {
     if (exited) return;
@@ -83,18 +90,18 @@ function createDesktop(executable, onExit) {
         }
         return (${fn})(...${JSON.stringify(args)});
       })()`;
-      return cdp.evaluate(sessionId, expression);
+      return cdp.evaluate(sessionId, expression, startupOptions());
     });
   }
 
   async function findWorkbench() {
-    const { targetInfos } = await cdp.request("Target.getTargets");
+    const { targetInfos } = await cdp.request("Target.getTargets", {}, startupOptions());
     const candidates = targetInfos.filter((target) => target.type === "page" && belongsToWorkbench(target.url));
     const candidateIds = new Set(candidates.map(({ targetId }) => targetId));
     for (const [targetId, { sessionId }] of attached) {
       if (candidateIds.has(targetId)) continue;
       attached.delete(targetId);
-      await cdp.request("Target.detachFromTarget", { sessionId }).catch(() => {});
+      await cdp.request("Target.detachFromTarget", { sessionId }, startupOptions()).catch(() => {});
     }
     const ready = [];
     board = undefined;
@@ -102,7 +109,7 @@ function createDesktop(executable, onExit) {
       let session = attached.get(targetId);
       try {
         if (!session) {
-          const sessionId = await cdp.attach(targetId);
+          const sessionId = await cdp.attach(targetId, startupOptions());
           session = { sessionId, workbench: workbenchFor(sessionId) };
           attached.set(targetId, session);
         }
@@ -111,26 +118,47 @@ function createDesktop(executable, onExit) {
       } catch (error) {
         if (exited) throw error;
         attached.delete(targetId);
-        if (session) await cdp.request("Target.detachFromTarget", { sessionId: session.sessionId }).catch(() => {});
+        if (session) {
+          await cdp.request("Target.detachFromTarget", { sessionId: session.sessionId }, startupOptions()).catch(() => {});
+        }
       }
     }
-    if (ready.length > 1) throw new Error("发现多个 WorkBuddy 任务工作台。请关闭多余的窗口再重试。");
+    if (ready.length > 1) {
+      throw Object.assign(new Error("发现多个 WorkBuddy 任务工作台。请关闭多余的窗口再重试。"), { code: "WB_MULTIPLE_WORKBENCHES" });
+    }
     board = ready[0]?.workbench;
-    return ready[0]?.observation;
+    return { observation: ready[0]?.observation, candidateCount: candidates.length };
   }
 
   return {
     get exited() { return exited; },
     get board() { return board; },
+    get processId() { return child.pid; },
     async open() {
-      const deadline = Date.now() + startWaitMs;
-      while (!exited && Date.now() < deadline) {
-        const observation = await findWorkbench();
-        if (observation) return observation;
-        await delay(450);
+      readinessDeadline = Date.now() + startWaitMs;
+      let candidateCount;
+      try {
+        while (!exited && Date.now() < readinessDeadline) {
+          try {
+            const state = await findWorkbench();
+            candidateCount = state.candidateCount;
+            if (state.observation) return state.observation;
+          } catch (error) {
+            if (error?.name !== "TimeoutError") throw error;
+          }
+          await delay(Math.max(0, Math.min(450, readinessDeadline - Date.now())));
+        }
+      } finally {
+        readinessDeadline = null;
       }
       if (exited) throw new Error("WorkBuddy 在工作台就绪前退出。");
-      throw new Error("WorkBuddy 已启动，任务工作台尚未就绪。请检查客户端的登录或启动界面，再调用 open()。");
+      const reason = candidateCount === undefined ? "私有连接尚未响应" :
+        candidateCount === 0 ? "已建立私有连接，尚未发现任务窗口" :
+          `发现 ${candidateCount} 个候选任务窗口，工作台界面尚未就绪`;
+      throw Object.assign(
+        new Error(`WorkBuddy 已启动。${reason}。完成客户端登录或等待加载后，再调用 open()。`),
+        { code: "WB_WORKBENCH_NOT_READY" },
+      );
     },
   };
 }
@@ -141,9 +169,16 @@ export function createDesktopHost(onExit = () => {}) {
     if (method === "open") {
       if (!desktop || desktop.exited) {
         if (await isWorkBuddyRunning()) {
-          throw new Error("WorkBuddy 当前由普通快捷方式或另一个进程启动。请先从系统托盘退出 WorkBuddy，再调用 open()。");
+          if (args.shortcut === true) return { managed: false };
+          throw Object.assign(new Error(
+            "当前 WorkBuddy 实例没有连接到本版私有桥。任务完成并保存草稿后，从托盘正常退出，再用受管快捷方式或 open() 启动。",
+          ), { code: "WB_UNMANAGED" });
         }
         desktop = createDesktop(await resolveWorkBuddy(args.executablePath), onExit);
+      }
+      if (args.shortcut === true) {
+        if (!desktop.processId) throw new Error("无法启动 WorkBuddy.exe。");
+        return { managed: true, processId: desktop.processId };
       }
       return desktop.open();
     }
