@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { createHash, webcrypto } from "node:crypto";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { createWorkbench } from "../plugins/codex-workbuddy-control/skills/control-workbuddy/dom.mjs";
@@ -71,7 +72,7 @@ test("a fresh observation invalidates previous control IDs", async () => {
   assert.deepEqual(actions, []);
 });
 
-test("5.11.3 can use the main panel and a data-selected tab without a chat-container", async () => {
+function mainPanelFixture() {
   function element({ attributes = {}, classes = [], text = "", children = [] } = {}) {
     return {
       children,
@@ -95,8 +96,15 @@ test("5.11.3 can use the main panel and a data-selected tab without a chat-conta
   const newTask = element({ attributes: { "data-selected": "true" }, text: "新建任务" });
   const main = element({ classes: ["layout-window-frame__body"] });
   main.getClientRects = () => [];
+  let attached = [];
+  let attachmentsRemoved = 0;
   const editor = element();
+  editor.querySelectorAll = (selector) => selector === "[data-contentblock]" ? attached : [];
+  editor.querySelector = (selector) => selector.startsWith("[data-contentblock]") ? attached[0] ?? null : null;
   const send = element({ attributes: { "aria-label": "发送", "aria-disabled": "true" } });
+  const sendAttribute = send.getAttribute;
+  send.getAttribute = (name) => name === "aria-disabled" && attached.length ? "false" : sendAttribute(name);
+  send.matches = (selector) => selector.includes("[aria-disabled") && !attached.length;
   main.querySelectorAll = (selector) => {
     if (selector.startsWith(".cr-input-editor-host")) return [editor];
     if (selector.startsWith("button.cr-send-button")) return [send];
@@ -110,13 +118,79 @@ test("5.11.3 can use the main panel and a data-selected tab without a chat-conta
     },
   };
   const evaluate = (fn, ...args) => runInNewContext(`(${fn})(...${JSON.stringify(args)})`, {
-    document,
+    document, crypto: webcrypto, TextEncoder, Uint8Array,
+    MouseEvent: class { constructor(type) { this.type = type; } },
     getComputedStyle: () => ({ visibility: "visible" }),
     location: { hash: "", pathname: "/renderer/index.html" },
   });
-  const state = await createWorkbench(evaluate).observe();
+
+  function addPaste(text, mentionType = "long-text") {
+    const close = element();
+    close.dispatchEvent = (event) => {
+      assert.equal(event.type, "click");
+      attached = attached.filter((node) => node !== chip);
+      attachmentsRemoved++;
+    };
+    const chip = {
+      ...element({ attributes: { "data-contentblock": JSON.stringify({
+        type: "resource_link", uri: "longtext://fixture",
+        _meta: { mentionType, fullText: text },
+      }) } }),
+      isConnected: true,
+      querySelectorAll: (selector) => selector.includes('aria-label^="Remove "') ? [close] : [],
+    };
+    attached.push(chip);
+  }
+  return { board: createWorkbench(evaluate), addPaste, removed: () => attachmentsRemoved };
+}
+
+test("5.11.3 can use the main panel and a data-selected tab without a chat-container", async () => {
+  const { board } = mainPanelFixture();
+  const state = await board.observe();
   assert.equal(state.welcome, true);
   assert.equal(state.scope, "welcome");
   assert.equal(state.composer.draft, "");
   assert.equal(state.composer.sendEnabled, false);
+});
+
+test("an over-limit draft does not reach the page", async () => {
+  const { board, actions } = simulatedWorkbench();
+  await board.observe();
+  await assert.rejects(board.draft("审".repeat(12416)), /文件路径/);
+  assert.deepEqual(actions, []);
+  const boundary = "审".repeat(3000);
+  assert.equal((await board.draft(boundary)).composer.draft, boundary);
+});
+
+test("the exact fingerprint clears only the single matching long paste without exposing text", async () => {
+  const { board, addPaste, removed } = mainPanelFixture();
+  const source = "WorkBuddy paste test\r\n" + "审".repeat(12394);
+  addPaste(source);
+  const normalized = source.replace(/\r\n/g, "\n");
+  const sha256 = createHash("sha256").update(normalized).digest("hex");
+  await board.observe();
+  const observed = await board.inspectPastedText();
+  assert.equal(JSON.stringify(observed), JSON.stringify({ scope: "welcome", sha256, characters: normalized.length }));
+  await assert.rejects(board.clearPastedText("0".repeat(64)), /指纹/);
+  assert.equal(removed(), 0);
+  await board.observe();
+  assert.equal((await board.clearPastedText(sha256)).transition, "confirmed");
+  assert.equal(removed(), 1);
+  await assert.rejects(board.inspectPastedText(), /含附件/);
+});
+
+test("another attachment or an unknown attachment blocks cleanup", async () => {
+  const src = "审".repeat(12416);
+  const sha256 = createHash("sha256").update(src).digest("hex");
+  const mixed = mainPanelFixture();
+  mixed.addPaste(src);
+  mixed.addPaste("other-file", "file");
+  await mixed.board.observe();
+  await assert.rejects(mixed.board.clearPastedText(sha256), /唯一/);
+  assert.equal(mixed.removed(), 0);
+  const file = mainPanelFixture();
+  file.addPaste(src, "file");
+  await file.board.observe();
+  await assert.rejects(file.board.clearPastedText(sha256), /无法识别/);
+  assert.equal(file.removed(), 0);
 });

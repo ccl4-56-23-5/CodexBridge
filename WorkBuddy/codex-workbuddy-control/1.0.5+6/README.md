@@ -1,4 +1,4 @@
-# WorkBuddy Control 1.0.4+5
+# WorkBuddy Control 1.0.5+6
 
 Codex 可以在 Windows 启动 WorkBuddy，选择任务，在新任务或已有任务里填写草稿、提交、读取回复及停止生成。插件通过 Electron 继承的进程管道读取任务界面和调用相应控件，无需 Computer Use 或调试 TCP 端口。
 
@@ -9,6 +9,8 @@ Codex 可以在 Windows 启动 WorkBuddy，选择任务，在新任务或已有�
 3. 在新的 Codex 聊天中选择 **WorkBuddy Control**。例如输入「在 WorkBuddy 新建任务，只回复 OK，完成后告诉我回复」。
 
 Windows 已登记的 WorkBuddy 安装路径可以自动识别。若未登记，向 Codex 提供已安装的 `WorkBuddy.exe` 完整路径。日常从 **WorkBuddy - Control** 进入受管实例。普通实例完成任务并退出后，下次启动使用受管入口。
+
+超过3000字符的内容使用短指令引用原文件完整路径。对已授权的自动折叠附件，先 `observe` 和 `inspectPastedText` 验证唯一卡片与SHA-256，再调用 `clearPastedText`，回读编辑器确认已清除。
 
 ## 运行方式
 

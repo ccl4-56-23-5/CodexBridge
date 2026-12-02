@@ -128,6 +128,46 @@ async function workbenchPage(action, args = {}) {
 
   if (action === "observe") return snapshot();
   if (!scope || scope !== args.scope) return fail("WorkBuddy 当前任务已变化，请重新观察。");
+  if (action === "inspectPastedText" || action === "clearPastedText") {
+    // WorkBuddy serializes its own long-text paste chip into the active Slate editor.
+    // Check the raw locally generated payload without returning any of the text.
+    const visibleDraft = () => readDraft().replace(/[\u200b\ufeff]/g, "").trim();
+    if (!editor || running || visibleDraft()) return fail("当前编辑区不只是单个未提交的长文本附件。");
+    const blocks = [...editor.querySelectorAll("[data-contentblock]")];
+    const chip = only(blocks);
+    if (!chip || [...editor.querySelectorAll("[data-slate-void]")].some(
+      node => !node.contains(chip) && !chip.contains(node))) {
+      return fail("未找到唯一的长文本附件。");
+    }
+
+    const serialized = chip.getAttribute("data-contentblock");
+    let value;
+    try { value = JSON.parse(serialized); }
+    catch { return fail("不能核实 WorkBuddy 长文本附件。"); }
+    const payload = value?._meta?.fullText;
+    if (value?.type !== "resource_link" || !value.uri?.startsWith("longtext://") ||
+        value._meta?.mentionType !== "long-text" || typeof payload !== "string" || !payload.trim()) {
+      return fail("该附件无法识别为 WorkBuddy 自动折叠的长文本。");
+    }
+
+    const normalized = clean(payload);
+    const bytes = new TextEncoder().encode(normalized);
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    if (action === "inspectPastedText") return { scope, sha256, characters: normalized.length };
+
+    if (args.sha256 !== sha256 || localRoute() !== route || !chip.isConnected || !visible(editor) ||
+        chip.getAttribute("data-contentblock") !== serialized || visibleDraft() ||
+        only([...editor.querySelectorAll("[data-contentblock]")]) !== chip ||
+        [...editor.querySelectorAll("[data-slate-void]")].some(node => !node.contains(chip) && !chip.contains(node))) {
+      return fail("未能确认同一编辑框中的附件指纹和编辑状态，附件未移除。");
+    }
+
+    const remove = only([...chip.querySelectorAll('.slate-long-text-sceneTag [aria-label^="Remove "]')]);
+    if (!enabled(remove)) return fail("WorkBuddy 未提供唯一可用的长文本附件移除控件。");
+    remove.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return { issued: true };
+  }
   if (action === "newTask") {
     if (draft || hasAttachment) return fail("当前输入框有草稿或附件，请先处理。");
     if (welcome && !running) return { issued: false };
@@ -212,6 +252,15 @@ function requiredText(text) {
   return text.replace(/\r\n?/g, "\n");
 }
 
+export function validateDraftText(text) {
+  const normalized = requiredText(text);
+  // The alternate WorkBuddy editor folds pastes greater than 3000 UTF-16 units.
+  if (normalized.length > 3000) {
+    throw new Error("WorkBuddy 会折叠超过 3000 字符的粘贴文本。请改用短消息并引用本地完整文件路径。");
+  }
+  return normalized;
+}
+
 export function createWorkbench(evaluate) {
   if (typeof evaluate !== "function") throw new TypeError("需要 WorkBuddy 页面连接。");
   let last;
@@ -262,11 +311,26 @@ export function createWorkbench(evaluate) {
       return waitFor((state) => state.welcome && state.composer && !state.composer.draft && !state.running, issued);
     },
     async draft(text) {
-      const expected = requiredText(text);
+      const expected = validateDraftText(text);
       const scope = last?.scope;
       const { issued } = await act("draft", { text: expected });
       return waitFor((state) => state.scope === scope && state.composer?.draft === expected &&
         state.composer.sendEnabled, issued);
+    },
+    async inspectPastedText() {
+      if (!last?.readable || !last.composer?.hasAttachment) throw new Error("请先观察含附件的未提交编辑区。");
+      return execute("inspectPastedText", { scope: last.scope });
+    },
+    async clearPastedText(sha256) {
+      if (typeof sha256 !== "string" || !/^[a-f0-9]{64}$/.test(sha256)) {
+        throw new Error("请提供要撤销的附件 SHA-256。");
+      }
+      if (!last?.composer?.hasAttachment) throw new Error("当前编辑区没有观察到附件。");
+      const { scope } = last;
+      const { issued } = await act("clearPastedText", { sha256 });
+      return waitFor((state) => state.scope === scope && state.composer &&
+        !state.composer.hasAttachment && !state.composer.draft.replace(/[\u200b\ufeff]/g, "").trim() &&
+        !state.composer.sendEnabled, issued);
     },
     async clearDraft(text) {
       const expected = requiredText(text);

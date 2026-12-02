@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { createCdpClient } from "./cdp.mjs";
-import { createWorkbench } from "./dom.mjs";
+import { createWorkbench, validateDraftText } from "./dom.mjs";
 
 const execFileAsync = promisify(execFile);
 const startWaitMs = 30000;
@@ -188,15 +188,17 @@ export function createDesktopHost(onExit = () => {}) {
       case "observe": return board.observe();
       case "newTask": return board.newTask();
       case "prefillNew": {
-        if (typeof args.text !== "string" || !args.text.trim()) throw new Error("草稿不能为空。");
+        const text = validateDraftText(args.text);
         const state = await board.newTask();
         if (state.transition !== "confirmed") return state;
-        return board.draft(args.text);
+        return board.draft(text);
       }
       case "draft": return board.draft(args.text);
       case "send": return board.send(args.expectedDraft);
       case "stop": return board.stop();
       case "clearDraft": return board.clearDraft(args.expectedDraft);
+      case "inspectPastedText": return board.inspectPastedText();
+      case "clearPastedText": return board.clearPastedText(args.sha256);
       case "click": return board.click(args.id);
       default: throw new Error("未知的 WorkBuddy 操作。");
     }

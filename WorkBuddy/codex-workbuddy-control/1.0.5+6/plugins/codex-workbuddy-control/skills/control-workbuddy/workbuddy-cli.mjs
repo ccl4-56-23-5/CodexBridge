@@ -5,6 +5,7 @@ const methods = new Map([
   ["open", null], ["observe", null], ["newTask", null],
   ["prefillNew", "text"], ["draft", "text"], ["send", "expectedDraft"],
   ["stop", null], ["clearDraft", "expectedDraft"], ["click", "id"],
+  ["inspectPastedText", null], ["clearPastedText", "sha256"],
 ]);
 
 async function readRequest() {

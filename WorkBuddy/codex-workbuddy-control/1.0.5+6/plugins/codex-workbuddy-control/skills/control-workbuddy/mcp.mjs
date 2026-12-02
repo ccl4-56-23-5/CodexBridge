@@ -43,6 +43,10 @@ const tools = [
     { readOnlyHint: false, destructiveHint: true, openWorldHint: false }),
   definition("clearDraft", "清除与所给完整草稿一致的当前编辑内容。", "expectedDraft",
     { readOnlyHint: false, destructiveHint: true, openWorldHint: false }),
+  definition("inspectPastedText", "读取当前唯一自动折叠长文本附件的 SHA-256 和长度，不返回正文。", null,
+    { readOnlyHint: true, openWorldHint: false }),
+  definition("clearPastedText", "按明确授权的 SHA-256 移除当前唯一的自动折叠长文本附件。", "sha256",
+    { readOnlyHint: false, destructiveHint: true, openWorldHint: false }),
   definition("click", "点击最近一次 WorkBuddy 观察返回的导航控件 ID，并返回刷新后的任务状态。", "id",
     { readOnlyHint: false, destructiveHint: false, openWorldHint: false }),
 ];
