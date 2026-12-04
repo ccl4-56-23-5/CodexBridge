@@ -5,7 +5,7 @@ WorkBuddy Control 让 Codex 在 Windows 上新建 WorkBuddy 任务、发送草�
 ## 安装
 
 1. 准备 Windows 版 Codex Desktop，安装 WorkBuddy 并登录。在 PowerShell 确认 `codex --version` 和 `node --version` 可运行。要求 Node.js 22 或更新版本。
-2. 从 [WorkBuddy Control 1.0.5+6](https://github.com/ccl4-56-23-5/CodexBridge/releases/tag/codex-workbuddy-control-v1.0.5%2B6) 下载并解压 `codex-workbuddy-control-1.0.5+6-Windows.zip`。
+2. 从 [WorkBuddy Control 1.0.7+8](https://github.com/ccl4-56-23-5/CodexBridge/releases/tag/codex-workbuddy-control-v1.0.7%2B8) 下载并解压 `codex-workbuddy-control-1.0.7+8-Windows.zip`。
 3. 在解压目录打开 PowerShell，执行安装脚本。
 
    ```powershell
@@ -17,8 +17,8 @@ WorkBuddy Control 让 Codex 在 Windows 上新建 WorkBuddy 任务、发送草�
 
 需要仅安装插件时运行 `.\Install.ps1`。已打开的 Codex 聊天若仍加载旧工具，可使用新版已安装目录下的 CLI。
 
-用 `codex plugin list --marketplace workbuddy-tools --json` 检查版本和启用状态。插件通过本机 MCP 和 Electron 进程管道操作 WorkBuddy 5.11.3，无需 Computer Use。
+用 `codex plugin list --marketplace workbuddy-tools --json` 检查版本和启用状态。插件通过本机 MCP 和 Electron 进程管道操作 WorkBuddy 5.11.3及5.12.3，无需 Computer Use。
 
-超过3000字符的文稿用短提示引用本地完整文件路径。已授权的自动折叠附件可先核对SHA-256，再通过桥移除。
+超过3000字符的文稿用短提示引用本地完整文件路径。已授权的自动折叠附件可先核对SHA-256，再通过桥移除。发送结果不明时，用 observe() 回读原任务，并核对 sendReceipt 中的任务与用户消息标识。
 
-[源码与维护说明](codex-workbuddy-control/1.0.5+6/README.md)
+[源码与维护说明](codex-workbuddy-control/1.0.7+8/README.md)
